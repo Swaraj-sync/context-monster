@@ -8,6 +8,13 @@ echo "  🐾  Context Monster — Linux Installer"
 echo "  ======================================="
 echo ""
 
+# Clean up any existing venv to avoid pipx/uv conflicts on reinstall
+VENV_DIR="${HOME}/.local/pipx/venvs/context-monster"
+if [ -d "$VENV_DIR" ]; then
+  echo "  [·] Removing existing venv to ensure clean install..."
+  rm -rf "$VENV_DIR"
+fi
+
 echo "  [1/3] Installing system dependencies..."
 if command -v apt-get >/dev/null 2>&1; then
   sudo apt-get update

@@ -8,6 +8,13 @@ echo "  🐾  Context Monster — macOS Installer"
 echo "  ======================================="
 echo ""
 
+# Clean up any existing venv to avoid pipx/uv conflicts on reinstall
+VENV_DIR="${HOME}/.local/pipx/venvs/context-monster"
+if [ -d "$VENV_DIR" ]; then
+  echo "  [·] Removing existing venv to ensure clean install..."
+  rm -rf "$VENV_DIR"
+fi
+
 if command -v brew >/dev/null 2>&1; then
   echo "  [1/3] Installing dependencies via Homebrew..."
   brew install pipx python-tk@3.14
@@ -37,4 +44,3 @@ echo "  (You may need to restart your terminal for PATH changes to take effect.)
 echo ""
 
 exit 0
-

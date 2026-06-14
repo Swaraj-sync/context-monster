@@ -7,6 +7,13 @@ Write-Host "  🐾  Context Monster — Windows Installer"
 Write-Host "  ========================================="
 Write-Host ""
 
+# Clean up any existing venv to avoid pipx/uv conflicts on reinstall
+$VenvDir = "$env:USERPROFILE\.local\pipx\venvs\context-monster"
+if (Test-Path $VenvDir) {
+  Write-Host "  [·] Removing existing venv to ensure clean install..."
+  Remove-Item -Recurse -Force $VenvDir
+}
+
 if (-not (Get-Command py -ErrorAction SilentlyContinue)) {
   Write-Host "  [1/3] Installing Python via winget..."
   winget install --id Python.Python.3.13 -e

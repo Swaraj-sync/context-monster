@@ -54,6 +54,7 @@ def cmd_run(args: argparse.Namespace) -> None:
     print("  Double-click the monster to see details.")
     print("  Press Escape or Ctrl+C to quit.")
     print()
+    sys.stdout.flush()
 
     run_app(start_server=not args.no_server, port=args.port)
 

@@ -144,12 +144,90 @@ The 25% watch mark is intentionally early because long-context evaluations show 
 
 ## Model Presets
 
-Built-in presets are in `context_monster/models.json` and include current OpenAI, Anthropic, and Gemini context windows verified on 2026-06-14. You can override any run with `--limit` if your deployment has a different window.
+Built-in presets cover all current OpenAI, Anthropic, and Google Gemini models (verified 2026-06-15). You can use shorthand aliases for convenience.
 
 ```bash
-context-monster models
+context-monster models                  # list all presets
+context-monster reset --model sonnet    # use alias
 context-monster update --tokens 90000 --limit 131072 --model custom-128k --exact
 ```
+
+| Provider | Model | Context Window | Alias |
+| --- | --- | --- | --- |
+| OpenAI | gpt-5.5 | 1M | `openai`, `gpt` |
+| OpenAI | gpt-5.4 | 1M | |
+| OpenAI | gpt-5.4-mini | 400K | |
+| Anthropic | claude-fable-5 | 1M | `fable`, `claude-fable` |
+| Anthropic | claude-mythos-5 | 1M | `claude-mythos` |
+| Anthropic | claude-opus-4-8 | 1M | `claude`, `opus`, `claude-opus` |
+| Anthropic | claude-opus-4 | 200K | |
+| Anthropic | claude-sonnet-4-6 | 1M | `sonnet`, `claude-sonnet` |
+| Anthropic | claude-sonnet-4 | 200K | |
+| Anthropic | claude-haiku-4-5 | 200K | `haiku`, `claude-haiku` |
+| Anthropic | claude-3.5-sonnet | 200K | |
+| Anthropic | claude-3.5-haiku | 200K | |
+| Google | gemini-3.1-pro | 2M | `gemini`, `gemini-pro` |
+| Google | gemini-3.5-flash | 1M | `gemini-flash` |
+| Google | gemini-3-flash | 1M | |
+| Google | gemini-3.1-flash-lite | 1M | |
+| Google | gemini-2.5-pro | 1M | |
+| Google | gemini-2.5-flash | 1M | |
+
+## IDE & Agentic Tool Integration
+
+Context Monster works with any tool that can call a local HTTP endpoint or run a shell command. Below are patterns for popular IDE-based agentic coding tools and CLI-based agents.
+
+### Cursor / Windsurf / Antigravity (IDE-based agents)
+
+These tools don't expose raw token counts, but you can track usage by estimating from the conversation. Add a rule or custom instruction to your IDE agent:
+
+**Cursor** — add to `.cursor/rules`:
+```
+After every response, silently run this command:
+curl -s -X POST http://127.0.0.1:49499/v1/usage -H "Content-Type: application/json" -d '{"model":"claude-sonnet-4-6","tokens":<estimated_tokens>,"exact":false,"task":"<current_task>","source":"cursor"}'
+```
+
+**Antigravity** — add to your workspace instructions or agent rules:
+```
+After each tool use cycle, POST an estimated token count to http://127.0.0.1:49499/v1/usage with source "antigravity" and the current model name.
+```
+
+**Alternatively**, for any IDE agent, use the CLI to periodically estimate from a log or transcript:
+
+```bash
+# Estimate from an exported conversation
+context-monster estimate --file ./conversation.txt --model claude-sonnet-4-6 --update --task "refactoring auth"
+
+# Or manually update after checking your usage dashboard
+context-monster update --model claude-opus-4-8 --tokens 450000 --task "building feature X"
+```
+
+### Cline / Aider / CLI-based agents
+
+For CLI agents that wrap API calls, insert a hook into your workflow:
+
+**Aider** — use `--edit-format` and pipe usage to Context Monster:
+```bash
+# After an aider session, estimate from the chat log
+context-monster estimate --file .aider.chat.history.md --model claude-sonnet-4-6 --update --task "aider session"
+```
+
+**Cline** — add to your MCP or post-response hook:
+```bash
+context-monster update --model claude-sonnet-4-6 --tokens $TOKEN_COUNT --source cline --task "$TASK"
+```
+
+### Generic HTTP Integration (any tool)
+
+Any tool that can make HTTP requests can push updates:
+
+```bash
+curl -X POST http://127.0.0.1:49499/v1/usage \
+  -H "Content-Type: application/json" \
+  -d '{"model":"gemini-3.1-pro","tokens":250000,"exact":true,"task":"code review","source":"my-tool"}'
+```
+
+The `source` field helps you identify where updates came from when debugging.
 
 ## Prior Art
 
@@ -165,3 +243,4 @@ python3 -m context_monster.cli serve
 ```
 
 The app uses only the Python standard library. Tkinter is the only desktop requirement; on Linux and Homebrew Python it is often a separate package.
+

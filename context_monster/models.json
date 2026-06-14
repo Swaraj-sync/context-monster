@@ -1,5 +1,5 @@
 {
-  "verified_on": "2026-06-14",
+  "verified_on": "2026-06-15",
   "models": {
     "gpt-5.5": {
       "provider": "OpenAI",
@@ -23,37 +23,91 @@
       "provider": "Anthropic",
       "context_window": 1000000,
       "max_output": 128000,
-      "source_url": "https://platform.claude.com/docs/en/about-claude/models/overview"
+      "source_url": "https://docs.anthropic.com/en/docs/about-claude/models"
+    },
+    "claude-mythos-5": {
+      "provider": "Anthropic",
+      "context_window": 1000000,
+      "max_output": 128000,
+      "source_url": "https://docs.anthropic.com/en/docs/about-claude/models"
     },
     "claude-opus-4-8": {
       "provider": "Anthropic",
       "context_window": 1000000,
       "max_output": 128000,
-      "source_url": "https://platform.claude.com/docs/en/about-claude/models/overview"
+      "source_url": "https://docs.anthropic.com/en/docs/about-claude/models"
+    },
+    "claude-opus-4": {
+      "provider": "Anthropic",
+      "context_window": 200000,
+      "max_output": 32000,
+      "source_url": "https://docs.anthropic.com/en/docs/about-claude/models"
     },
     "claude-sonnet-4-6": {
       "provider": "Anthropic",
       "context_window": 1000000,
       "max_output": 64000,
-      "source_url": "https://platform.claude.com/docs/en/about-claude/models/overview"
+      "source_url": "https://docs.anthropic.com/en/docs/about-claude/models"
+    },
+    "claude-sonnet-4": {
+      "provider": "Anthropic",
+      "context_window": 200000,
+      "max_output": 64000,
+      "source_url": "https://docs.anthropic.com/en/docs/about-claude/models"
     },
     "claude-haiku-4-5": {
       "provider": "Anthropic",
       "context_window": 200000,
       "max_output": 64000,
-      "source_url": "https://platform.claude.com/docs/en/about-claude/models/overview"
+      "source_url": "https://docs.anthropic.com/en/docs/about-claude/models"
     },
-    "gemini-3.1-pro-preview": {
+    "claude-3.5-sonnet": {
+      "provider": "Anthropic",
+      "context_window": 200000,
+      "max_output": 8192,
+      "source_url": "https://docs.anthropic.com/en/docs/about-claude/models"
+    },
+    "claude-3.5-haiku": {
+      "provider": "Anthropic",
+      "context_window": 200000,
+      "max_output": 8192,
+      "source_url": "https://docs.anthropic.com/en/docs/about-claude/models"
+    },
+    "gemini-3.1-pro": {
       "provider": "Google",
-      "context_window": 1048576,
+      "context_window": 2000000,
       "max_output": 65536,
-      "source_url": "https://ai.google.dev/gemini-api/docs/models/gemini-3.1-pro-preview"
+      "source_url": "https://ai.google.dev/gemini-api/docs/models"
     },
     "gemini-3.5-flash": {
       "provider": "Google",
-      "context_window": 1048576,
+      "context_window": 1000000,
       "max_output": 65536,
-      "source_url": "https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash"
+      "source_url": "https://ai.google.dev/gemini-api/docs/models"
+    },
+    "gemini-3-flash": {
+      "provider": "Google",
+      "context_window": 1000000,
+      "max_output": 65536,
+      "source_url": "https://ai.google.dev/gemini-api/docs/models"
+    },
+    "gemini-3.1-flash-lite": {
+      "provider": "Google",
+      "context_window": 1000000,
+      "max_output": 65536,
+      "source_url": "https://ai.google.dev/gemini-api/docs/models"
+    },
+    "gemini-2.5-pro": {
+      "provider": "Google",
+      "context_window": 1000000,
+      "max_output": 65536,
+      "source_url": "https://ai.google.dev/gemini-api/docs/models"
+    },
+    "gemini-2.5-flash": {
+      "provider": "Google",
+      "context_window": 1000000,
+      "max_output": 65536,
+      "source_url": "https://ai.google.dev/gemini-api/docs/models"
     },
     "custom-128k": {
       "provider": "Custom",
@@ -76,8 +130,19 @@
   },
   "aliases": {
     "openai": "gpt-5.5",
+    "gpt": "gpt-5.5",
     "claude": "claude-opus-4-8",
-    "gemini": "gemini-3.1-pro-preview"
+    "claude-opus": "claude-opus-4-8",
+    "claude-sonnet": "claude-sonnet-4-6",
+    "claude-haiku": "claude-haiku-4-5",
+    "claude-fable": "claude-fable-5",
+    "claude-mythos": "claude-mythos-5",
+    "opus": "claude-opus-4-8",
+    "sonnet": "claude-sonnet-4-6",
+    "haiku": "claude-haiku-4-5",
+    "fable": "claude-fable-5",
+    "gemini": "gemini-3.1-pro",
+    "gemini-pro": "gemini-3.1-pro",
+    "gemini-flash": "gemini-3.5-flash"
   }
 }
-
