@@ -1,0 +1,15 @@
+PackageIdentifier: ContextMonster.ContextMonster
+PackageVersion: 0.1.0
+PackageLocale: en-US
+Publisher: Context Monster contributors
+PackageName: Context Monster
+License: MIT
+ShortDescription: Tiny pixel desktop monster that grows with LLM context usage.
+Installers:
+  - Architecture: x64
+    InstallerType: portable
+    InstallerUrl: https://github.com/context-monster/context-monster/releases/download/v0.1.0/context-monster.exe
+    InstallerSha256: PUT_RELEASE_BINARY_SHA256_HERE
+ManifestType: singleton
+ManifestVersion: 1.6.0
+

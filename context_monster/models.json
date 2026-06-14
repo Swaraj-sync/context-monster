@@ -1,0 +1,83 @@
+{
+  "verified_on": "2026-06-14",
+  "models": {
+    "gpt-5.5": {
+      "provider": "OpenAI",
+      "context_window": 1000000,
+      "max_output": 128000,
+      "source_url": "https://developers.openai.com/api/docs/models"
+    },
+    "gpt-5.4": {
+      "provider": "OpenAI",
+      "context_window": 1000000,
+      "max_output": 128000,
+      "source_url": "https://developers.openai.com/api/docs/models"
+    },
+    "gpt-5.4-mini": {
+      "provider": "OpenAI",
+      "context_window": 400000,
+      "max_output": 128000,
+      "source_url": "https://developers.openai.com/api/docs/models"
+    },
+    "claude-fable-5": {
+      "provider": "Anthropic",
+      "context_window": 1000000,
+      "max_output": 128000,
+      "source_url": "https://platform.claude.com/docs/en/about-claude/models/overview"
+    },
+    "claude-opus-4-8": {
+      "provider": "Anthropic",
+      "context_window": 1000000,
+      "max_output": 128000,
+      "source_url": "https://platform.claude.com/docs/en/about-claude/models/overview"
+    },
+    "claude-sonnet-4-6": {
+      "provider": "Anthropic",
+      "context_window": 1000000,
+      "max_output": 64000,
+      "source_url": "https://platform.claude.com/docs/en/about-claude/models/overview"
+    },
+    "claude-haiku-4-5": {
+      "provider": "Anthropic",
+      "context_window": 200000,
+      "max_output": 64000,
+      "source_url": "https://platform.claude.com/docs/en/about-claude/models/overview"
+    },
+    "gemini-3.1-pro-preview": {
+      "provider": "Google",
+      "context_window": 1048576,
+      "max_output": 65536,
+      "source_url": "https://ai.google.dev/gemini-api/docs/models/gemini-3.1-pro-preview"
+    },
+    "gemini-3.5-flash": {
+      "provider": "Google",
+      "context_window": 1048576,
+      "max_output": 65536,
+      "source_url": "https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash"
+    },
+    "custom-128k": {
+      "provider": "Custom",
+      "context_window": 131072,
+      "max_output": 8192,
+      "source_url": ""
+    },
+    "custom-200k": {
+      "provider": "Custom",
+      "context_window": 200000,
+      "max_output": 16384,
+      "source_url": ""
+    },
+    "custom-1m": {
+      "provider": "Custom",
+      "context_window": 1000000,
+      "max_output": 128000,
+      "source_url": ""
+    }
+  },
+  "aliases": {
+    "openai": "gpt-5.5",
+    "claude": "claude-opus-4-8",
+    "gemini": "gemini-3.1-pro-preview"
+  }
+}
+
