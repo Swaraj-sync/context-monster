@@ -19,6 +19,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "position": None,
     "min_size": 22,
     "max_size": 188,
+    "apps": {},
     "thresholds": {
         "watch": 0.25,
         "prepare": 0.50,

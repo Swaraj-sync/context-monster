@@ -1,3 +1,10 @@
+"""Lightweight local HTTP endpoint for Context Monster.
+
+Accepts token-usage updates via POST and returns current state via GET.
+When a ``SessionManager`` is attached to the server instance, updates
+are routed to the correct per-app session.
+"""
+
 from __future__ import annotations
 
 import json
@@ -15,16 +22,23 @@ class ContextMonsterHandler(BaseHTTPRequestHandler):
             return
         super().log_message(fmt, *args)
 
+    # -- helpers -----------------------------------------------------------
+
     def _send_json(self, status: int, payload: dict[str, Any]) -> None:
         data = json.dumps(payload, indent=2).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Access-Control-Allow-Origin", "http://localhost")
+        self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
         self.wfile.write(data)
+
+    def _session_mgr(self) -> Any:
+        return getattr(self.server, "session_manager", None)
+
+    # -- HTTP verbs --------------------------------------------------------
 
     def do_OPTIONS(self) -> None:
         self._send_json(204, {})
@@ -34,7 +48,11 @@ class ContextMonsterHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "service": "context-monster"})
             return
         if self.path in {"/usage", "/v1/usage"}:
-            self._send_json(200, load_state())
+            mgr = self._session_mgr()
+            if mgr and mgr.active_app:
+                self._send_json(200, mgr.load_session(mgr.active_app))
+            else:
+                self._send_json(200, load_state())
             return
         self._send_json(404, {"ok": False, "error": "not_found"})
 
@@ -49,14 +67,43 @@ class ContextMonsterHandler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             payload = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
-            state = update_state(
-                tokens=payload.get("tokens"),
-                limit=payload.get("limit"),
-                model_name=payload.get("model"),
-                source=payload.get("source", "http"),
-                exact=payload.get("exact", False),
-                task=payload.get("task"),
-            )
+
+            mgr = self._session_mgr()
+            app_name = payload.get("app")
+
+            if mgr and app_name and mgr.is_tracked(app_name):
+                # Route to a specific app session
+                state = mgr.update_session(
+                    app_name,
+                    tokens=payload.get("tokens"),
+                    limit=payload.get("limit"),
+                    model_name=payload.get("model"),
+                    source=payload.get("source", "http"),
+                    exact=payload.get("exact", False),
+                    task=payload.get("task"),
+                )
+            elif mgr and mgr.active_app:
+                # Route to the currently active app session
+                state = mgr.update_session(
+                    mgr.active_app,
+                    tokens=payload.get("tokens"),
+                    limit=payload.get("limit"),
+                    model_name=payload.get("model"),
+                    source=payload.get("source", "http"),
+                    exact=payload.get("exact", False),
+                    task=payload.get("task"),
+                )
+            else:
+                # Fallback to global state
+                state = update_state(
+                    tokens=payload.get("tokens"),
+                    limit=payload.get("limit"),
+                    model_name=payload.get("model"),
+                    source=payload.get("source", "http"),
+                    exact=payload.get("exact", False),
+                    task=payload.get("task"),
+                )
+
             self._send_json(200, {"ok": True, "state": state})
         except Exception as exc:
             self._send_json(400, {"ok": False, "error": str(exc)})
@@ -74,4 +121,3 @@ def serve(port: int, quiet: bool = False) -> None:
         server.serve_forever()
     finally:
         server.server_close()
-

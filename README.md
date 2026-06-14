@@ -1,17 +1,20 @@
 # Context Monster
 
-Context Monster is a tiny pixel desktop companion for long AI conversations. It starts as a nearly invisible corner icon, then grows as the current conversation approaches the model context window. When the task changes or the context gets risky, it tells you to compact, summarize, or start fresh.
+Context Monster is a pixel desktop companion for long AI conversations. It floats as a transparent overlay on your screen, auto-detects which agentic coding tool is in the foreground, and tracks context usage per app. When token usage hits research-backed thresholds, it warns you to compact, summarize, or start fresh.
 
-The first release is privacy-friendly by design. It does not scrape your screen or read closed chat apps. Instead, you feed it exact token counts from an API/tool wrapper, or an explicitly labeled local estimate from a transcript or file.
+The monster starts as a tiny corner sprite and grows as context fills up. It hides automatically when you switch to a non-coding app.
 
 ## What It Does
 
-- Draws an always-on-top pixel monster in a screen corner.
+- Draws a transparent, always-on-top pixel monster — no title bar, no background, just the sprite.
+- Auto-detects your IDE: Cursor, Antigravity, Codex, VS Code, Windsurf, Xcode, and more.
+- Tracks context **per app** — each tool gets its own session with the right model preset.
 - Grows from tiny to large as context usage rises.
-- Uses researched, configurable thresholds: watch at 25%, prepare at 50%, compact at 70%, compact now at 82%, clear/restart at 92%.
-- Detects likely topic drift when you provide task labels.
+- Hides when you switch to non-coding apps (Chrome, Finder, etc.).
+- Appears over **fullscreen apps** on macOS.
+- Uses researched thresholds: watch at 25%, prepare at 50%, compact at 70%, urgent at 82%, clear at 92%.
+- Double-click the monster to see a dark info panel with usage details.
 - Exposes a local endpoint at `http://127.0.0.1:49499/v1/usage`.
-- Works with exact token counts when you have them, and labels local estimates honestly.
 
 ## Quick Install
 
@@ -25,27 +28,18 @@ python3 -m pipx install . --force
 context-monster run
 ```
 
-On macOS with Homebrew helpers:
+On macOS with Homebrew:
 
 ```bash
 cd context-monster
-brew install pipx python-tk@3.14
 ./install/macos.sh
-context-monster run
-```
-
-Once published as a tap, the intended one-line install is:
-
-```bash
-brew tap context-monster/tap
-brew install context-monster
 context-monster run
 ```
 
 Linux:
 
 ```bash
-cd /path/to/context-monster
+cd context-monster
 ./install/linux.sh
 context-monster run
 ```
@@ -53,17 +47,47 @@ context-monster run
 Windows PowerShell:
 
 ```powershell
-cd C:\path\to\context-monster
+cd context-monster
 .\install\windows.ps1
 context-monster run
 ```
 
-## Feed It Real Usage
+## Per-App Tracking (Auto-Detection)
 
-Manual exact update:
+Context Monster automatically detects which coding tool is in the foreground and switches context tracking. No setup needed for common tools:
+
+| App | Default Model | Type |
+| --- | --- | --- |
+| Antigravity | claude-opus-4-8 | IDE |
+| Cursor | claude-sonnet-4-6 | IDE |
+| Windsurf | claude-sonnet-4-6 | IDE |
+| Codex | gpt-5.5 | IDE |
+| VS Code | claude-sonnet-4-6 | IDE |
+| Xcode | gpt-5.5 | IDE |
+| Terminal / iTerm2 / Warp | varies | Terminal |
+
+Override a model for any app:
 
 ```bash
-context-monster update --model gpt-5.5 --tokens 180000 --exact --task "refactor billing flow"
+context-monster register --app "Cursor" --model claude-opus-4-8
+context-monster register --list        # see all tracked apps
+context-monster register --remove "Cursor"  # remove custom override
+```
+
+When you switch to a non-coding app, the monster hides. When you switch back, it reappears with that app's context state.
+
+## Feed It Real Usage
+
+Manual exact update (targets the active app session):
+
+```bash
+context-monster update --tokens 180000 --exact --task "refactor billing flow"
+```
+
+Target a specific app:
+
+```bash
+context-monster update --tokens 180000 --exact --app "Antigravity" --task "refactor billing"
 ```
 
 Local HTTP update:
@@ -71,25 +95,20 @@ Local HTTP update:
 ```bash
 curl -X POST http://127.0.0.1:49499/v1/usage \
   -H "Content-Type: application/json" \
-  -d '{"model":"gpt-5.5","tokens":180000,"exact":true,"task":"refactor billing flow"}'
+  -d '{"app":"Antigravity","tokens":180000,"exact":true,"task":"refactor billing"}'
 ```
 
 Estimate from a transcript or prompt file:
 
 ```bash
-context-monster estimate --file ./conversation.txt --model gpt-5.5 --update --task "debug auth"
+context-monster estimate --file ./conversation.txt --model claude-opus-4-8 --update --task "debug auth"
 ```
 
-View status:
+View status / reset:
 
 ```bash
 context-monster status
-```
-
-Reset for a new conversation:
-
-```bash
-context-monster reset --model gpt-5.5
+context-monster reset --model claude-opus-4-8
 ```
 
 ## API Wrapper Pattern
@@ -110,6 +129,7 @@ count = client.responses.input_tokens.count(
 requests.post(
     "http://127.0.0.1:49499/v1/usage",
     json={
+        "app": "Codex",
         "model": "gpt-5.5",
         "tokens": count.input_tokens,
         "exact": True,
@@ -119,8 +139,6 @@ requests.post(
 )
 ```
 
-For tools that only expose request usage, send the best current rendered input count you have. If you only have an estimate, set `"exact": false`.
-
 ## Thresholds
 
 Defaults live in `~/.context-monster/config.json` after first run. You can tune them:
@@ -128,8 +146,6 @@ Defaults live in `~/.context-monster/config.json` after first run. You can tune 
 ```bash
 context-monster config --set thresholds.compact=0.68 --set thresholds.urgent=0.80
 ```
-
-Default decision table:
 
 | Usage | Monster | Action |
 | --- | --- | --- |
@@ -140,7 +156,7 @@ Default decision table:
 | 82-91% | urgent | compact now |
 | 92-100% | clear | clear or start a new conversation |
 
-The 25% watch mark is intentionally early because long-context evaluations show measurable failures well before nominal context limits on harder tasks. The 70/82/92 marks preserve room for the next request, tool results, and output while avoiding needless early compaction.
+The 25% watch mark is intentionally early because long-context evaluations show measurable failures well before nominal context limits on harder tasks.
 
 ## Model Presets
 
@@ -157,77 +173,17 @@ context-monster update --tokens 90000 --limit 131072 --model custom-128k --exact
 | OpenAI | gpt-5.5 | 1M | `openai`, `gpt` |
 | OpenAI | gpt-5.4 | 1M | |
 | OpenAI | gpt-5.4-mini | 400K | |
-| Anthropic | claude-fable-5 | 1M | `fable`, `claude-fable` |
-| Anthropic | claude-mythos-5 | 1M | `claude-mythos` |
-| Anthropic | claude-opus-4-8 | 1M | `claude`, `opus`, `claude-opus` |
-| Anthropic | claude-opus-4 | 200K | |
-| Anthropic | claude-sonnet-4-6 | 1M | `sonnet`, `claude-sonnet` |
-| Anthropic | claude-sonnet-4 | 200K | |
-| Anthropic | claude-haiku-4-5 | 200K | `haiku`, `claude-haiku` |
-| Anthropic | claude-3.5-sonnet | 200K | |
-| Anthropic | claude-3.5-haiku | 200K | |
-| Google | gemini-3.1-pro | 2M | `gemini`, `gemini-pro` |
+| Anthropic | claude-fable-5 | 1M | `fable` |
+| Anthropic | claude-mythos-5 | 1M | |
+| Anthropic | claude-opus-4-8 | 1M | `claude`, `opus` |
+| Anthropic | claude-sonnet-4-6 | 1M | `sonnet` |
+| Anthropic | claude-haiku-4-5 | 200K | `haiku` |
+| Google | gemini-3.1-pro | 2M | `gemini` |
 | Google | gemini-3.5-flash | 1M | `gemini-flash` |
-| Google | gemini-3-flash | 1M | |
-| Google | gemini-3.1-flash-lite | 1M | |
 | Google | gemini-2.5-pro | 1M | |
 | Google | gemini-2.5-flash | 1M | |
 
-## IDE & Agentic Tool Integration
-
-Context Monster works with any tool that can call a local HTTP endpoint or run a shell command. Below are patterns for popular IDE-based agentic coding tools and CLI-based agents.
-
-### Cursor / Windsurf / Antigravity (IDE-based agents)
-
-These tools don't expose raw token counts, but you can track usage by estimating from the conversation. Add a rule or custom instruction to your IDE agent:
-
-**Cursor** — add to `.cursor/rules`:
-```
-After every response, silently run this command:
-curl -s -X POST http://127.0.0.1:49499/v1/usage -H "Content-Type: application/json" -d '{"model":"claude-sonnet-4-6","tokens":<estimated_tokens>,"exact":false,"task":"<current_task>","source":"cursor"}'
-```
-
-**Antigravity** — add to your workspace instructions or agent rules:
-```
-After each tool use cycle, POST an estimated token count to http://127.0.0.1:49499/v1/usage with source "antigravity" and the current model name.
-```
-
-**Alternatively**, for any IDE agent, use the CLI to periodically estimate from a log or transcript:
-
-```bash
-# Estimate from an exported conversation
-context-monster estimate --file ./conversation.txt --model claude-sonnet-4-6 --update --task "refactoring auth"
-
-# Or manually update after checking your usage dashboard
-context-monster update --model claude-opus-4-8 --tokens 450000 --task "building feature X"
-```
-
-### Cline / Aider / CLI-based agents
-
-For CLI agents that wrap API calls, insert a hook into your workflow:
-
-**Aider** — use `--edit-format` and pipe usage to Context Monster:
-```bash
-# After an aider session, estimate from the chat log
-context-monster estimate --file .aider.chat.history.md --model claude-sonnet-4-6 --update --task "aider session"
-```
-
-**Cline** — add to your MCP or post-response hook:
-```bash
-context-monster update --model claude-sonnet-4-6 --tokens $TOKEN_COUNT --source cline --task "$TASK"
-```
-
-### Generic HTTP Integration (any tool)
-
-Any tool that can make HTTP requests can push updates:
-
-```bash
-curl -X POST http://127.0.0.1:49499/v1/usage \
-  -H "Content-Type: application/json" \
-  -d '{"model":"gemini-3.1-pro","tokens":250000,"exact":true,"task":"code review","source":"my-tool"}'
-```
-
-The `source` field helps you identify where updates came from when debugging.
+See `context-monster models` for the full list.
 
 ## Prior Art
 
@@ -244,3 +200,4 @@ python3 -m context_monster.cli serve
 
 The app uses only the Python standard library. Tkinter is the only desktop requirement; on Linux and Homebrew Python it is often a separate package.
 
+See `CLAUDE.md` for architecture details, conventions, and future scope.

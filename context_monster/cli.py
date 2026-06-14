@@ -10,6 +10,7 @@ from .app import run_app
 from . import config as config_module
 from .config import DEFAULT_CONFIG, load_config, load_models, save_config
 from .server import serve
+from .sessions import KNOWN_APPS, SessionManager
 from .state import load_state, reset_state, update_state
 from .thresholds import classify_usage, format_tokens
 from .token_estimator import estimate_file_tokens, estimate_text_tokens
@@ -51,8 +52,8 @@ def cmd_run(args: argparse.Namespace) -> None:
         print(f"       Server: http://127.0.0.1:{port}/v1/usage")
     print("       Status: ✅ Running — the monster is alive!")
     print()
-    print("  Double-click the monster to see details.")
-    print("  Press Escape or Ctrl+C to quit.")
+    print("  The monster auto-detects your IDE and tracks context per app.")
+    print("  Double-click the monster to see details. Escape or Ctrl+C to quit.")
     print()
     sys.stdout.flush()
 
@@ -65,14 +66,27 @@ def cmd_serve(args: argparse.Namespace) -> None:
 
 
 def cmd_update(args: argparse.Namespace) -> None:
-    state = update_state(
-        tokens=args.tokens,
-        limit=args.limit,
-        model_name=args.model,
-        source=args.source,
-        exact=args.exact,
-        task=args.task,
-    )
+    if args.app:
+        config = load_config()
+        mgr = SessionManager(config)
+        state = mgr.update_session(
+            args.app,
+            tokens=args.tokens,
+            limit=args.limit,
+            model_name=args.model,
+            source=args.source,
+            exact=args.exact,
+            task=args.task,
+        )
+    else:
+        state = update_state(
+            tokens=args.tokens,
+            limit=args.limit,
+            model_name=args.model,
+            source=args.source,
+            exact=args.exact,
+            task=args.task,
+        )
     print_state(state)
 
 
@@ -137,12 +151,41 @@ def cmd_config(args: argparse.Namespace) -> None:
     )
 
 
+def cmd_register(args: argparse.Namespace) -> None:
+    config = load_config()
+    apps = config.setdefault("apps", {})
+
+    if args.list:
+        # Show all tracked apps (built-in + custom)
+        all_apps = {**KNOWN_APPS, **apps}
+        print(json.dumps({"apps": all_apps, "custom_overrides": apps}, indent=2))
+        return
+
+    if args.remove:
+        removed = apps.pop(args.remove, None)
+        if removed:
+            save_config(config)
+            print(f"Removed custom override for '{args.remove}'.")
+            if args.remove in KNOWN_APPS:
+                print(f"  (Built-in default for '{args.remove}' still active.)")
+        else:
+            print(f"No custom override for '{args.remove}' found.")
+        return
+
+    if not args.app or not args.model:
+        raise SystemExit("Usage: context-monster register --app <name> --model <model>")
+
+    apps[args.app] = {"model": args.model}
+    save_config(config)
+    print(f"Registered '{args.app}' with model '{args.model}'.")
+
+
 def cmd_research(_args: argparse.Namespace) -> None:
     path = Path(__file__).resolve().parents[1] / "RESEARCH.md"
     if path.exists():
         print(path)
     else:
-        print("https://github.com/context-monster/context-monster/blob/v0.1.0/RESEARCH.md")
+        print("https://github.com/Swaraj-sync/context-monster/blob/main/RESEARCH.md")
 
 
 def cmd_sample(args: argparse.Namespace) -> None:
@@ -184,6 +227,7 @@ def build_parser() -> argparse.ArgumentParser:
     update.add_argument("--source", default="manual")
     update.add_argument("--exact", action="store_true")
     update.add_argument("--task")
+    update.add_argument("--app", help="target a specific app session")
     update.set_defaults(func=cmd_update)
 
     estimate = sub.add_parser("estimate", help="estimate tokens from text or a UTF-8 file")
@@ -209,6 +253,13 @@ def build_parser() -> argparse.ArgumentParser:
     config = sub.add_parser("config", help="show or update config")
     config.add_argument("--set", action="append", help="set config key, e.g. thresholds.compact=0.68")
     config.set_defaults(func=cmd_config)
+
+    register = sub.add_parser("register", help="register or manage app-model mappings")
+    register.add_argument("--app", help="application name (as shown in macOS Activity Monitor)")
+    register.add_argument("--model", help="model preset to use for this app")
+    register.add_argument("--list", action="store_true", help="list all tracked apps")
+    register.add_argument("--remove", metavar="APP", help="remove a custom app override")
+    register.set_defaults(func=cmd_register)
 
     research = sub.add_parser("research", help="print the research notes path")
     research.set_defaults(func=cmd_research)
